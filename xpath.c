@@ -125,6 +125,9 @@
 #define XPATH_MAX_RECURSION_DEPTH 5000
 #endif
 
+#define WILDCARD_PREFIX "*"
+#define IS_WILDCARD_PREFIX(p) xmlStrEqual((xmlChar*)WILDCARD_PREFIX, p)
+
 /*
  * TODO:
  * There are a few spots where some tests are done which depend upon ascii
@@ -9755,12 +9758,15 @@ xmlXPathCompNodeTest(xmlXPathParserContextPtr ctxt, xmlXPathTestVal *test,
     SKIP_BLANKS;
 
     if ((name == NULL) && (CUR == '*')) {
-	/*
-	 * All elements
-	 */
 	NEXT;
-	*test = NODE_TEST_ALL;
-	return(NULL);
+        if (CUR != ':') {
+            /*
+             * All elements
+             */
+            *test = NODE_TEST_ALL;
+            return(NULL);
+        }
+        name = xmlCharStrdup(WILDCARD_PREFIX);
     }
 
     if (name == NULL)
@@ -9964,6 +9970,10 @@ xmlXPathCompStep(xmlXPathParserContextPtr ctxt) {
 	int op1;
 
 	if (CUR == '*') {
+            if (NXT(1) == ':') {
+                NEXT;
+                name = xmlCharStrdup(WILDCARD_PREFIX);
+            }
 	    axis = AXIS_CHILD;
 	} else {
 	    if (name == NULL)
@@ -10425,7 +10435,7 @@ xmlXPathNodeCollectAndTest(xmlXPathParserContextPtr ctxt,
     /*
     * Setup namespaces.
     */
-    if (prefix != NULL) {
+    if (prefix != NULL && !IS_WILDCARD_PREFIX(prefix)) {
         URI = xmlXPathNsLookup(xpctxt, prefix);
         if (URI == NULL) {
 	    xmlXPathReleaseObject(xpctxt, obj);
@@ -10750,6 +10760,8 @@ xmlXPathNodeCollectAndTest(xmlXPathParserContextPtr ctxt,
 				    {
 					XP_TEST_HIT
                                     }
+                                } else if (IS_WILDCARD_PREFIX(prefix)) {
+                                    XP_TEST_HIT
                                 } else {
                                     if ((cur->ns != NULL) &&
                                         (xmlStrEqual(URI, cur->ns->href)))
