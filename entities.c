@@ -678,16 +678,8 @@ xmlEscapeText(const xmlChar *text, int flags) {
 	    /*
 	     * Special handling of server side include in HTML attributes
 	     */
-	    if ((flags & XML_ESCAPE_HTML) && (flags & XML_ESCAPE_ATTR) &&
-	        (cur[1] == '!') && (cur[2] == '-') && (cur[3] == '-') &&
-	        ((end = xmlStrstr(cur, BAD_CAST "-->")) != NULL)) {
-                chunkSize = (end - cur) + 3;
-                repl = cur;
-                replSize = chunkSize;
-	    } else {
                 repl = BAD_CAST "&lt;";
                 replSize = 4;
-            }
 	} else if (c == '>') {
             repl = BAD_CAST "&gt;";
             replSize = 4;
